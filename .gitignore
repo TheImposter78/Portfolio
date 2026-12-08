@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env
+.env.*
+!.env.example
+.DS_Store
+.firebase/
+serviceAccountKey.json
+firebase-adminsdk*.json
+*.log
+out/
