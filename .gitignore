@@ -9,3 +9,4 @@ serviceAccountKey.json
 firebase-adminsdk*.json
 *.log
 out/
+.vercel
