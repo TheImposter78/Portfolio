@@ -1,19 +1,19 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button, Center, Group, Loader, Text } from '@mantine/core';
+import { usePathname, useRouter } from 'next/navigation';
+import { Alert, Button, Center, Group, Loader, Text } from '@mantine/core';
 import { Spotlight, spotlight } from '@mantine/spotlight';
-import { IconSearch } from '@tabler/icons-react';
+import { IconExternalLink, IconSearch } from '@tabler/icons-react';
 import { useAuth } from '@/context/AuthContext';
 import { AdminDataProvider, useAdminData } from '@/context/AdminDataContext';
 import Dock from '@/components/admin/Dock';
 import a from '@/components/admin/admin.module.css';
 
 function Shell({ children }) {
-  const { logout } = useAuth();
-  const { data, refresh } = useAdminData();
+  const { data, error, refresh } = useAdminData();
   const router = useRouter();
+  const pathname = usePathname();
 
   // Child pages dispatch this after saving or deleting so search and badges stay fresh.
   useEffect(() => {
@@ -23,6 +23,15 @@ function Shell({ children }) {
   }, [refresh]);
 
   const unread = (data.messages || []).filter((m) => !m.read).length;
+  const activePage = [
+    { path: '/admin/works', label: 'Works & projects' },
+    { path: '/admin/services', label: 'Services' },
+    { path: '/admin/experience', label: 'Experience' },
+    { path: '/admin/faqs', label: 'FAQs' },
+    { path: '/admin/messages', label: 'Messages' },
+    { path: '/admin/settings', label: 'Website settings' },
+  ].find((page) => pathname?.startsWith(page.path));
+  const pageLabel = activePage?.label || 'Overview';
 
   const actions = useMemo(() => {
     const group = (label, items, path, titleKey, descKey) => ({
@@ -59,22 +68,37 @@ function Shell({ children }) {
     <div className={a.shell}>
       <Dock unread={unread} />
       <Spotlight actions={actions} shortcut={['mod + K', '/']} nothingFound="Nothing found" highlightQuery searchProps={{ placeholder: 'Search works, services, messages...' }} />
-      <div className={a.main}>
-        <div className={a.topbar}>
-          <button type="button" className={`${a.searchButton} ${a.glass}`} onClick={() => spotlight.open()}>
-            <IconSearch size={18} /> <span>Search everything</span> <kbd>Ctrl K</kbd>
-          </button>
-          <Group>
-            <Button component="a" href="/" target="_blank" variant="subtle" color="gray" size="xs">
+      <main className={a.main}>
+        <header className={a.topbar}>
+          <div className={a.topbarContext}>
+            <span className={a.topbarLabel}>Portfolio studio</span>
+            <span className={a.topbarTitle}>{pageLabel}</span>
+          </div>
+          <div className={a.topbarActions}>
+            <button type="button" className={a.searchButton} onClick={() => spotlight.open()}>
+              <IconSearch size={17} />
+              <span>Search everything</span>
+              <kbd>Ctrl K</kbd>
+            </button>
+            <Button component="a" href="/" target="_blank" rel="noreferrer" variant="default" rightSection={<IconExternalLink size={15} />}>
               View site
             </Button>
-            <Button variant="light" size="xs" onClick={logout}>
-              Sign out
-            </Button>
-          </Group>
+          </div>
+        </header>
+        <div className={a.routeStage} key={pathname}>
+          {error && (
+            <Alert className={a.loadError} color="red" title="Your content could not be loaded">
+              <Group justify="space-between" gap="sm">
+                <Text size="sm">Check your connection or Firestore permissions, then try again.</Text>
+                <Button size="xs" variant="default" onClick={refresh}>
+                  Retry
+                </Button>
+              </Group>
+            </Alert>
+          )}
+          {children}
         </div>
-        {children}
-      </div>
+      </main>
     </div>
   );
 }
@@ -90,9 +114,9 @@ export default function PanelLayout({ children }) {
   if (loading || !isAdmin) {
     return (
       <div className={a.shell}>
-        <Center mih="100vh">
-          <Loader color="burgundy" />
-          <Text ml="sm" c="dimmed">Checking access...</Text>
+        <Center className={a.loadingStage}>
+          <Loader color="burgundy" size="sm" />
+          <Text size="sm">Checking your access…</Text>
         </Center>
       </div>
     );

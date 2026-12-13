@@ -1,10 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Button, Group, Loader, Stack, Tabs, Text, Title } from '@mantine/core';
+import { Button, Loader, Stack, Tabs } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import FieldRenderer from '@/components/admin/FieldRenderer';
 import a from '@/components/admin/admin.module.css';
 
@@ -78,20 +79,20 @@ export default function SettingsPage() {
   if (loading) return <Loader color="burgundy" />;
 
   return (
-    <Stack maw={760}>
-      <Group justify="space-between" className={a.pageHead}>
-        <div>
-          <Title order={2}>Site settings</Title>
-          <Text c="dimmed" size="sm">Your name, intro, about text, CV and links.</Text>
-        </div>
+    <Stack gap="lg">
+      <AdminPageHeader
+        eyebrow="Portfolio identity"
+        title="Website settings"
+        description="Shape your introduction, about page, résumé and public links."
+      >
         <Button loading={saving} onClick={save}>
           Save settings
         </Button>
-      </Group>
+      </AdminPageHeader>
 
-      <div className={a.glass} style={{ padding: 24 }}>
+      <section className={`${a.glass} ${a.settingsCard}`}>
         <Tabs defaultValue="hero" keepMounted={false}>
-          <Tabs.List mb="lg">
+          <Tabs.List className={a.settingsTabs}>
             {sections.map((s) => (
               <Tabs.Tab key={s.key} value={s.key}>
                 {s.label}
@@ -108,7 +109,7 @@ export default function SettingsPage() {
             </Tabs.Panel>
           ))}
         </Tabs>
-      </div>
+      </section>
     </Stack>
   );
 }

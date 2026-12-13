@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Alert, Button, Center, Divider, PasswordInput, Stack, Text, TextInput, Title } from '@mantine/core';
+import { IconSparkles } from '@tabler/icons-react';
 import { useAuth } from '@/context/AuthContext';
 import a from '@/components/admin/admin.module.css';
 
@@ -32,25 +33,37 @@ export default function LoginPage() {
 
   return (
     <div className={a.shell}>
-      <Center mih="100vh" p="md">
-        <div className={a.glass} style={{ width: 400, maxWidth: '100%', padding: 32 }}>
+      <Center className={a.loginStage}>
+        <div className={`${a.glass} ${a.loginCard}`}>
+          <div className={a.loginBrand}>
+            <span className={a.brandMark}>
+              <IconSparkles size={22} stroke={1.8} />
+            </span>
+            <span className={a.brandCopy}>
+              <strong>Portfolio</strong>
+              <small>Studio workspace</small>
+            </span>
+          </div>
           <Stack gap="md">
             <div>
-              <Title order={2}>Admin login</Title>
-              <Text c="dimmed" size="sm">
+              <Text className={a.eyebrow}>Secure studio access</Text>
+              <Title order={1} className={a.pageTitle}>
+                Welcome back.
+              </Title>
+              <Text className={a.pageDescription}>
                 Sign in to manage your portfolio.
               </Text>
             </div>
 
             {user && !isAdmin && !loading && (
-              <Alert color="red" title="Not authorised">
+              <Alert className={a.loginError} color="red" title="Not authorised">
                 This account is not the site admin.{' '}
                 <Text component="a" href="#" size="sm" td="underline" onClick={(e) => { e.preventDefault(); logout(); }}>
                   Sign out
                 </Text>
               </Alert>
             )}
-            {error && <Alert color="red">{error}</Alert>}
+            {error && <Alert className={a.loginError} color="red">{error}</Alert>}
 
             <form
               onSubmit={(e) => {

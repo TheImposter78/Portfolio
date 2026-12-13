@@ -46,3 +46,51 @@ a {
     transition: none !important;
   }
 }
+/* ---------- Page transition: the new page rises from below over the old one ---------- */
+@keyframes page-rise {
+  from {
+    transform: translateY(100%);
+    border-radius: 36px 36px 0 0;
+  }
+  to {
+    transform: translateY(0);
+    border-radius: 0;
+  }
+}
+
+@keyframes page-recede {
+  from {
+    transform: translateY(0) scale(1);
+    filter: brightness(1);
+  }
+  to {
+    transform: translateY(-6%) scale(0.95);
+    filter: brightness(0.45);
+  }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation-duration: 850ms;
+  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  animation-fill-mode: both;
+}
+
+::view-transition-old(root) {
+  animation-name: page-recede;
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  animation-name: page-rise;
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

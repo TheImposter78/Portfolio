@@ -11,8 +11,10 @@ const Ctx = createContext(null);
 export function AdminDataProvider({ children }) {
   const [data, setData] = useState({});
   const [loaded, setLoaded] = useState(false);
+  const [error, setError] = useState(false);
 
   const refresh = useCallback(async () => {
+    setError(false);
     try {
       const entries = await Promise.all(
         COLLECTIONS.map(async (c) => {
@@ -23,6 +25,7 @@ export function AdminDataProvider({ children }) {
       setData(Object.fromEntries(entries));
     } catch (err) {
       console.error('Admin data load failed:', err);
+      setError(true);
     } finally {
       setLoaded(true);
     }
@@ -32,7 +35,7 @@ export function AdminDataProvider({ children }) {
     refresh();
   }, [refresh]);
 
-  const value = useMemo(() => ({ data, loaded, refresh }), [data, loaded, refresh]);
+  const value = useMemo(() => ({ data, loaded, error, refresh }), [data, loaded, error, refresh]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

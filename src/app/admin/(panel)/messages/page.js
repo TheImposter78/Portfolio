@@ -1,18 +1,31 @@
 'use client';
 
 import { useState } from 'react';
-import { ActionIcon, Badge, Button, Drawer, Group, Loader, Stack, Text, Title } from '@mantine/core';
+import { ActionIcon, Button, Drawer, Group, Loader, Stack, Text } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { IconMail, IconTrash } from '@tabler/icons-react';
 import { db } from '@/lib/firebase';
 import { useAdminData } from '@/context/AdminDataContext';
+import AdminPageHeader from '@/components/admin/AdminPageHeader';
 import a from '@/components/admin/admin.module.css';
+
+function timestampValue(value) {
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') return Date.parse(value) || 0;
+  if (value && typeof value.toMillis === 'function') return value.toMillis();
+  return 0;
+}
+
+function formatDate(value, options) {
+  const timestamp = timestampValue(value);
+  return timestamp ? new Date(timestamp).toLocaleString(undefined, options) : '—';
+}
 
 export default function MessagesAdmin() {
   const { data, loaded, refresh } = useAdminData();
   const [open, setOpen] = useState(null);
-  const messages = [...(data.messages || [])].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0));
+  const messages = [...(data.messages || [])].sort((x, y) => timestampValue(y.createdAt) - timestampValue(x.createdAt));
   const unread = messages.filter((m) => !m.read).length;
 
   async function setRead(m, read) {
@@ -26,7 +39,7 @@ export default function MessagesAdmin() {
 
   async function openMessage(m) {
     setOpen(m);
-    if (!m.read) setRead(m, true);
+    if (!m.read) await setRead(m, true);
   }
 
   async function remove(m) {
@@ -42,57 +55,65 @@ export default function MessagesAdmin() {
   }
 
   return (
-    <Stack>
-      <div className={a.pageHead}>
-        <Title order={2}>Messages</Title>
-        <Text c="dimmed" size="sm">
-          {messages.length} total, {unread} unread. Sent from your Contact page.
-        </Text>
-      </div>
+    <Stack gap="lg">
+      <AdminPageHeader
+        eyebrow="Studio inbox"
+        title="Messages"
+        description={`${messages.length} total · ${unread} unread. Notes sent through your contact page.`}
+      />
 
-      <div className={a.glass} style={{ overflow: 'hidden' }}>
+      <section className={`${a.glass} ${a.managerPanel}`} aria-label="Contact messages">
         {!loaded ? (
-          <Group justify="center" p="xl">
+          <Group justify="center" p="xl" role="status">
             <Loader size="sm" color="burgundy" />
+            <Text size="sm">Loading your inbox…</Text>
           </Group>
         ) : messages.length === 0 ? (
-          <Text c="dimmed" p="xl" ta="center">
-            No messages yet.
-          </Text>
+          <div className={a.managerEmpty} role="status">
+            <span className={a.listIcon} aria-hidden="true">
+              <IconMail size={19} />
+            </span>
+            <strong>Your inbox is quiet.</strong>
+            <span>New contact messages will appear here.</span>
+          </div>
         ) : (
           messages.map((m) => (
-            <div
+            <button
+              type="button"
               key={m.id}
-              className={`${a.rowHover} ${!m.read ? a.unread : ''}`}
-              style={{ padding: '14px 20px', cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.08)' }}
+              className={`${a.messageRow} ${!m.read ? a.unread : ''}`}
               onClick={() => openMessage(m)}
             >
-              <Group justify="space-between" wrap="nowrap">
-                <div style={{ minWidth: 0 }}>
-                  <Group gap="xs">
-                    <Text fw={m.read ? 500 : 700}>{m.name}</Text>
-                    {!m.read && <Badge size="xs" color="pink">New</Badge>}
-                  </Group>
-                  <Text size="sm" c="dimmed" lineClamp={1}>
-                    {m.message}
-                  </Text>
-                </div>
-                <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-                  {m.createdAt ? new Date(m.createdAt).toLocaleDateString() : ''}
-                </Text>
-              </Group>
-            </div>
+              <div className={a.messageBody}>
+                <span className={a.messageName}>
+                  {m.name || 'Unknown sender'}
+                  {!m.read && <span className={`${a.statusButton} ${a.statusBadge}`}>New</span>}
+                </span>
+                <span className={a.messagePreview}>{m.message || 'No message text'}</span>
+              </div>
+              <time className={a.listDate} dateTime={timestampValue(m.createdAt) ? new Date(timestampValue(m.createdAt)).toISOString() : undefined}>
+                {formatDate(m.createdAt, { month: 'short', day: 'numeric', year: 'numeric' })}
+              </time>
+            </button>
           ))
         )}
-      </div>
+      </section>
 
-      <Drawer opened={!!open} onClose={() => setOpen(null)} position="right" size="lg" title={<Text fw={700}>Message</Text>} overlayProps={{ backgroundOpacity: 0.55, blur: 4 }}>
+      <Drawer
+        opened={!!open}
+        onClose={() => setOpen(null)}
+        position="right"
+        size="lg"
+        title={<Text fw={700}>Message</Text>}
+        overlayProps={{ backgroundOpacity: 0.55, blur: 4 }}
+        classNames={{ content: a.drawerContent, header: a.drawerHeader, title: a.drawerTitle }}
+      >
         {open && (
           <Stack>
             <div>
               <Text fw={700} size="lg">{open.name}</Text>
               <Text size="sm" c="dimmed">
-                {open.email} · {open.createdAt ? new Date(open.createdAt).toLocaleString() : ''}
+                {open.email} · {formatDate(open.createdAt, { dateStyle: 'medium', timeStyle: 'short' })}
               </Text>
             </div>
             <Text style={{ whiteSpace: 'pre-wrap' }}>{open.message}</Text>

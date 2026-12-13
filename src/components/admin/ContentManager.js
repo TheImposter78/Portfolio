@@ -1,13 +1,14 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { ActionIcon, Badge, Button, Drawer, Group, Loader, ScrollArea, Stack, Table, Text, TextInput, Title } from '@mantine/core';
+import { ActionIcon, Button, Drawer, Group, Loader, ScrollArea, Stack, Table, Text, TextInput } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
 import { addDoc, collection, deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { IconPencil, IconPlus, IconSearch, IconTrash } from '@tabler/icons-react';
 import { db } from '@/lib/firebase';
 import { slugify } from '@/lib/slug';
 import { useAdminData } from '@/context/AdminDataContext';
+import AdminPageHeader from './AdminPageHeader';
 import FieldRenderer from './FieldRenderer';
 import a from './admin.module.css';
 
@@ -26,6 +27,11 @@ const byOrder = (x, y) => {
   const yo = Number.isFinite(y.order) ? y.order : 9999;
   return xo - yo || (y.createdAt ?? 0) - (x.createdAt ?? 0);
 };
+
+function formatDate(value) {
+  const timestamp = typeof value === 'number' ? value : value?.toMillis?.() || 0;
+  return timestamp ? new Date(timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+}
 
 /**
  * Generic CRUD screen for a Firestore collection, with a side sheet form.
@@ -109,32 +115,45 @@ export default function ContentManager({ collectionName, singular, plural, field
   }
 
   return (
-    <Stack>
-      <Group justify="space-between" className={a.pageHead}>
-        <div>
-          <Title order={2}>{plural}</Title>
-          <Text c="dimmed" size="sm">
-            {items.length} total{hasPublished ? `, ${items.filter((i) => i.published).length} published` : ''}
-          </Text>
-        </div>
+    <Stack className={a.manager} gap="lg">
+      <AdminPageHeader
+        eyebrow="Content library"
+        title={plural}
+        description={`${items.length} ${items.length === 1 ? singular.toLowerCase() : plural.toLowerCase()}${hasPublished ? ` · ${items.filter((item) => item.published).length} published` : ''}.`}
+      >
         <Button leftSection={<IconPlus size={16} />} onClick={openNew}>
           New {singular.toLowerCase()}
         </Button>
-      </Group>
+      </AdminPageHeader>
 
-      <div className={a.glass} style={{ padding: 16 }}>
-        <TextInput leftSection={<IconSearch size={16} />} placeholder={`Filter ${plural.toLowerCase()}...`} value={filter} onChange={(e) => setFilter(e.currentTarget.value)} mb="sm" />
+      <section className={`${a.glass} ${a.managerPanel}`}>
+        <div className={a.managerToolbar}>
+          <span className={a.managerCount}>
+            {visible.length} {visible.length === 1 ? 'record' : 'records'}
+            {filter && ` matching “${filter}”`}
+          </span>
+          <TextInput
+            className={a.managerSearch}
+            leftSection={<IconSearch size={16} />}
+            placeholder={`Filter ${plural.toLowerCase()}...`}
+            value={filter}
+            onChange={(e) => setFilter(e.currentTarget.value)}
+            aria-label={`Filter ${plural.toLowerCase()}`}
+          />
+        </div>
         {!loaded ? (
-          <Group justify="center" p="xl">
+          <div className={a.managerEmpty} role="status">
             <Loader size="sm" color="burgundy" />
-          </Group>
+            <Text size="sm">Loading {plural.toLowerCase()}…</Text>
+          </div>
         ) : visible.length === 0 ? (
-          <Text c="dimmed" p="xl" ta="center">
-            {items.length === 0 ? `Nothing here yet. Create your first ${singular.toLowerCase()}.` : 'No matches.'}
-          </Text>
+          <div className={a.managerEmpty} role="status">
+            <strong>{items.length === 0 ? `Your ${plural.toLowerCase()} will live here.` : 'No matching records.'}</strong>
+            <span>{items.length === 0 ? `Create your first ${singular.toLowerCase()} to get started.` : 'Try a different search term.'}</span>
+          </div>
         ) : (
           <ScrollArea>
-            <Table verticalSpacing="sm" highlightOnHover highlightOnHoverColor="rgba(255,255,255,0.05)" withRowBorders>
+            <Table className={a.recordsTable} verticalSpacing="sm" highlightOnHover={false} withRowBorders={false}>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th w={60}>#</Table.Th>
@@ -162,22 +181,28 @@ export default function ContentManager({ collectionName, singular, plural, field
                     </Table.Td>
                     {hasPublished && (
                       <Table.Td>
-                        <Badge color={item.published ? 'green' : 'gray'} variant="light" style={{ cursor: 'pointer' }} onClick={() => togglePublished(item)}>
+                        <button
+                          type="button"
+                          className={`${a.statusButton} ${item.published ? a.statusPublished : ''}`}
+                          aria-pressed={!!item.published}
+                          onClick={() => togglePublished(item)}
+                        >
+                          <span className={a.statusDot} />
                           {item.published ? 'Published' : 'Draft'}
-                        </Badge>
+                        </button>
                       </Table.Td>
                     )}
                     <Table.Td>
-                      <Text size="sm" c="dimmed">
-                        {item.updatedAt ? new Date(item.updatedAt).toLocaleDateString() : ''}
-                      </Text>
+                      <time className={a.managerCount} dateTime={item.updatedAt ? new Date(item.updatedAt).toISOString() : undefined}>
+                        {formatDate(item.updatedAt)}
+                      </time>
                     </Table.Td>
                     <Table.Td>
                       <Group gap={6} justify="flex-end" wrap="nowrap">
-                        <ActionIcon variant="light" onClick={() => openEdit(item)} aria-label="Edit">
+                        <ActionIcon variant="light" onClick={() => openEdit(item)} aria-label={`Edit ${item[titleField] || singular.toLowerCase()}`}>
                           <IconPencil size={16} />
                         </ActionIcon>
-                        <ActionIcon variant="light" color="red" onClick={() => remove(item)} aria-label="Delete">
+                        <ActionIcon variant="light" color="red" onClick={() => remove(item)} aria-label={`Delete ${item[titleField] || singular.toLowerCase()}`}>
                           <IconTrash size={16} />
                         </ActionIcon>
                       </Group>
@@ -188,7 +213,7 @@ export default function ContentManager({ collectionName, singular, plural, field
             </Table>
           </ScrollArea>
         )}
-      </div>
+      </section>
 
       <Drawer
         opened={editing !== null}
@@ -198,6 +223,7 @@ export default function ContentManager({ collectionName, singular, plural, field
         title={<Text fw={700}>{editing?.id ? `Edit ${singular.toLowerCase()}` : `New ${singular.toLowerCase()}`}</Text>}
         closeOnClickOutside={false}
         overlayProps={{ backgroundOpacity: 0.55, blur: 4 }}
+        classNames={{ content: a.drawerContent, header: a.drawerHeader, title: a.drawerTitle }}
       >
         <Stack pb="xl">
           {fields.map((f) => (
