@@ -121,7 +121,7 @@ export default function Dashboard() {
   }
 
   return (
-    <Stack gap="md">
+    <Stack gap="lg" className={a.dashboardEntrance}>
       <AdminPageHeader
         eyebrow="Studio overview"
         title={firstName ? `Good to see you, ${firstName}.` : 'Your work, in focus.'}
