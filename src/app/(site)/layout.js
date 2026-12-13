@@ -1,6 +1,7 @@
 import Header from '@/components/site/Header';
 import Footer from '@/components/site/Footer';
 import PageTransition from '@/components/site/PageTransition';
+import ScrollReveal from '@/components/site/ScrollReveal';
 import s from '@/components/site/site.module.css';
 import { getPublished, getSettings } from '@/lib/data';
 
@@ -11,6 +12,7 @@ export default async function SiteLayout({ children }) {
   return (
     <div id="top">
       <PageTransition />
+      <ScrollReveal />
       <Header name={settings.name} />
       <main className={s.main}>{children}</main>
       <Footer settings={settings} services={services} />

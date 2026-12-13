@@ -3,10 +3,11 @@
 import { useEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 
-const MAX_WAIT_MS = 3000; // safety net if the next page is very slow
+const MAX_WAIT_MS = 2000; // safety net if the next page is very slow
+const MAIN_PAGES = ['/', '/works', '/services', '/about', '/contact'];
 
 // Uses the browser's View Transitions API: the new page rises from the bottom
-// over the old one. The animation itself lives in globals.css.
+// while the top bar stays. The animation itself lives in globals.css.
 export default function PageTransition() {
   const router = useRouter();
   const pathname = usePathname();
@@ -14,15 +15,44 @@ export default function PageTransition() {
   const finishRef = useRef(null); // resolves the pending transition
   const busyRef = useRef(false);
 
-  // The new page is on screen: let the browser play the animation
+  // The new page is ready: let the browser play the animation straight away
   useEffect(() => {
     if (pathRef.current === pathname) return;
     pathRef.current = pathname;
     if (finishRef.current) {
-      // wait one frame so the new page is painted before the browser snapshots it
-      requestAnimationFrame(() => finishRef.current?.());
+      // Always start the new page at the top (unless the link points to a section)
+      if (!window.location.hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      finishRef.current();
     }
   }, [pathname]);
+
+  // Load pages in advance so a click does not have to wait for the network
+  useEffect(() => {
+    const done = new Set();
+
+    function warm(href) {
+      if (done.has(href)) return;
+      done.add(href);
+      router.prefetch(href);
+    }
+
+    function onHover(e) {
+      const a = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      if (!a) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname.startsWith('/admin')) return;
+      warm(url.pathname + url.search);
+    }
+
+    const timer = setTimeout(() => MAIN_PAGES.forEach(warm), 0);
+    document.addEventListener('pointerover', onHover, true);
+    document.addEventListener('touchstart', onHover, { capture: true, passive: true });
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('pointerover', onHover, true);
+      document.removeEventListener('touchstart', onHover, true);
+    };
+  }, [router]);
 
   useEffect(() => {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
