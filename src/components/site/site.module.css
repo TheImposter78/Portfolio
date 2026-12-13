@@ -13,6 +13,7 @@
   background: rgba(10, 10, 11, 0.72);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
+  view-transition-name: site-header;
 }
 .headerInner {
   display: flex;

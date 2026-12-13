@@ -46,11 +46,12 @@ a {
     transition: none !important;
   }
 }
-/* ---------- Page transition: the new page rises from below over the old one ---------- */
+
+/* ---------- Page transition: the header stays, the page rises from below ---------- */
 @keyframes page-rise {
   from {
     transform: translateY(100%);
-    border-radius: 36px 36px 0 0;
+    border-radius: 28px 28px 0 0;
   }
   to {
     transform: translateY(0);
@@ -60,20 +61,20 @@ a {
 
 @keyframes page-recede {
   from {
-    transform: translateY(0) scale(1);
-    filter: brightness(1);
+    transform: translateY(0);
+    opacity: 1;
   }
   to {
-    transform: translateY(-6%) scale(0.95);
-    filter: brightness(0.45);
+    transform: translateY(-40px);
+    opacity: 0.5;
   }
 }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
   mix-blend-mode: normal;
-  animation-duration: 850ms;
-  animation-timing-function: cubic-bezier(0.76, 0, 0.24, 1);
+  animation-duration: 600ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
   animation-fill-mode: both;
 }
 
@@ -85,6 +86,18 @@ a {
 ::view-transition-new(root) {
   animation-name: page-rise;
   z-index: 2;
+}
+
+/* The top bar stays exactly where it is, above the rising page */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
